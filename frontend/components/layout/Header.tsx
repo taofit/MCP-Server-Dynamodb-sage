@@ -1,7 +1,7 @@
 "use client";
 
 import { useTheme } from "./ThemeProvider";
-import { Sun, Moon, Menu, LogOut } from "lucide-react";
+import { Sun, Moon, Menu, LogOut, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import {
@@ -35,33 +35,30 @@ export function Header() {
   const role = useAuthStore((s) => s.role);
 
   return (
-    <header className="flex items-center justify-between px-4 h-14 border-b border-border bg-background/80 backdrop-blur-sm">
-      {/* Mobile menu button */}
-      <Button
-        variant="ghost"
-        size="icon"
-        className="md:hidden"
-        onClick={() => setMobileOpen(!mobileOpen)}
-      >
-        <Menu className="w-5 h-5" />
-      </Button>
-
-      {/* Mobile title */}
-      <span className="md:hidden text-sm font-semibold">DynamoDB Sage</span>
-
-      {/* Spacer for desktop */}
-      <div className="hidden md:block" />
+    <header className="flex items-center justify-between px-4 h-16 border-b border-border bg-background/90 backdrop-blur-md">
+      {/* Brand - centered group */}
+      <div className="flex items-center gap-3 flex-1 justify-center md:justify-start md:mr-8">
+        <Link href="/" className="flex items-center gap-2 flex-col sm:flex-row sm:items-center gap-x-2 gap-y-0.5 text-foreground hover:opacity-80 transition-opacity" title="DynamoDB Sage">
+          <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-purple-600 flex-shrink-0">
+            <Sparkles className="h-5 w-5 text-white" />
+          </span>
+          <span className="text-xl font-bold leading-tight whitespace-nowrap">DynamoDB Sage</span>
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-medium text-muted-foreground/80 bg-muted/50 rounded-full border border-border/50 leading-none">
+            Type naturally, get results
+          </span>
+        </Link>
+      </div>
 
       {/* Right side actions */}
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-2 flex-shrink-0">
         {role && (
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border text-xs text-muted-foreground capitalize mr-1">
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border text-xs text-muted-foreground capitalize">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             {role}
           </span>
         )}
         <NotificationBell />
-        <Button variant="ghost" size="icon" onClick={toggle}>
+        <Button variant="ghost" size="icon" onClick={toggle} title="Toggle theme">
           {theme === "dark" ? (
             <Sun className="w-5 h-5 text-muted-foreground" />
           ) : (
@@ -73,9 +70,19 @@ export function Header() {
         </Button>
       </div>
 
+      {/* Mobile menu button */}
+      <Button
+        variant="ghost"
+        size="icon"
+        className="md:hidden ml-2"
+        onClick={() => setMobileOpen(!mobileOpen)}
+      >
+        <Menu className="w-5 h-5" />
+      </Button>
+
       {/* Mobile nav dropdown */}
       {mobileOpen && (
-        <div className="absolute top-14 left-0 right-0 z-50 bg-background border-b border-border md:hidden">
+        <div className="absolute top-16 left-0 right-0 z-50 bg-background border-b border-border md:hidden">
           <nav className="px-3 py-2 space-y-1">
             {mobileNavItems.map((item) => {
               const active =

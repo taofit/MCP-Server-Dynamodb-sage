@@ -6,12 +6,10 @@ import (
 	"fmt"
 	"log"
 	"time"
-
-	"github.com/google/uuid"
 )
 
 func (srv *Server) isDuplicateNotification(notf notification.NotificationPayload) bool {
-	key := notifKey{notf.Table, notf.Operation, notf.InputHash}
+	key := notifKey{notf.Table, notf.Operation, notf.InputHash, notf.JobID, notf.Severity}
 	if _, loaded := srv.notificationDedup.LoadOrStore(key, struct{}{}); loaded {
 		return true
 	}
@@ -57,9 +55,13 @@ func (srv *Server) broadcastToSSE(notf notification.NotificationPayload) {
 }
 
 func (srv *Server) recordNotification(table, operation, severity, message string) {
+	srv.recordJobNotification("", table, operation, severity, message)
+}
+
+func (srv *Server) recordJobNotification(jobID string, table, operation, severity, message string) {
 	notf := notification.NotificationPayload{
 		Title:     fmt.Sprintf("%s on %s", operation, table),
-		JobID:     uuid.New().String(),
+		JobID:     jobID,
 		Table:     table,
 		Severity:  severity,
 		Operation: operation,

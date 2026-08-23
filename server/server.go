@@ -36,7 +36,7 @@ var Version = "dev"
 
 type Server struct {
 	db           *dynamodb.Client
-	s            *mcp.Server
+	mcpServer    *mcp.Server
 	guardrail    *engine.Guardrail
 	auditLog     *audit.AuditLog
 	store        *Store
@@ -73,7 +73,7 @@ type ToolInfo struct {
 }
 
 type notifKey struct {
-	table, operation, inputHash string
+	table, operation, inputHash, jobID, severity string
 }
 
 type AuditBackend interface {
@@ -113,7 +113,7 @@ func New(db *dynamodb.Client, userID, userARN, configPath, kafkaConfigPath, dbPa
 		db:           db,
 		auditLog:     auditLog,
 		store:        store,
-		s:            mcpServer,
+		mcpServer:    mcpServer,
 		guardrail:    guardrail,
 		userID:       userID,
 		userARN:      userARN,
@@ -146,9 +146,10 @@ func New(db *dynamodb.Client, userID, userARN, configPath, kafkaConfigPath, dbPa
 	}
 	srv.startSweepStaleClaims()
 	srv.mcpCtx, srv.mcpCancel = context.WithCancel(context.Background())
-	srv.sseHandler = mcp.NewSSEHandler(func(req *http.Request) *mcp.Server {
-		return srv.s
-	}, nil)
+	srv.sseHandler = mcp.NewSSEHandler(
+		func(req *http.Request) *mcp.Server { return srv.mcpServer },
+		nil,
+	)
 	srv.addTools()
 	srv.toolDefs = srv.buildToolDefs()
 	srv.prometheusServer()
@@ -190,7 +191,7 @@ func (srv *Server) sweepStaleClaims() {
 
 func (srv *Server) HTTPHandler() http.Handler {
 	handler := mcp.NewStreamableHTTPHandler(func(req *http.Request) *mcp.Server {
-		return srv.s
+		return srv.mcpServer
 	}, &mcp.StreamableHTTPOptions{
 		JSONResponse:               true,
 		Stateless:                  true,
@@ -421,7 +422,7 @@ func (srv *Server) HealthHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (srv *Server) ServeStdio() error {
-	return srv.s.Run(srv.mcpCtx, &mcp.StdioTransport{})
+	return srv.mcpServer.Run(srv.mcpCtx, &mcp.StdioTransport{})
 }
 
 func (srv *Server) ServeHTTP(addr string) error {
@@ -440,7 +441,7 @@ func (srv *Server) RecordActionLog(backend AuditBackend, entry audit.AuditEntry)
 }
 
 func (srv *Server) GetMcpSessions() iter.Seq[*mcp.ServerSession] {
-	return srv.s.Sessions()
+	return srv.mcpServer.Sessions()
 }
 
 func (srv *Server) startWorkerPool() {

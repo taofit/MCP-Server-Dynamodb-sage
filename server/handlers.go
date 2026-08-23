@@ -1612,7 +1612,7 @@ func (srv *Server) validateProtectedTag(ctx context.Context, tableName string) e
 func (srv *Server) processHeavyOp(key string, payload []byte) error {
 	payloadResult, err := srv.notificationService.ParsePayload(payload)
 	if err != nil {
-		srv.notificationService.SendNotificationViaKafka("unknown", "error", "unknown_operation", "", err.Error())
+		srv.notificationService.SendNotificationViaKafka(key, "unknown", "error", "unknown_operation", "", err.Error())
 		return err
 	}
 
@@ -1628,7 +1628,7 @@ func (srv *Server) processHeavyOp(key string, payload []byte) error {
 	srv.executeJobOp(jr, payload)
 
 	if jr.Error != nil {
-		srv.notificationService.SendNotificationViaKafka(payloadResult.TableName, "error", payloadResult.Operation, payloadResult.InputHash, jr.Error.Error())
+		srv.notificationService.SendNotificationViaKafka(jr.ID, payloadResult.TableName, "error", payloadResult.Operation, payloadResult.InputHash, jr.Error.Error())
 		_, err := srv.store.deleteClaimedOp(jr.ID)
 		if err != nil {
 			log.Printf("warning: failed to delete claimed op: %v", err)
@@ -1639,7 +1639,7 @@ func (srv *Server) processHeavyOp(key string, payload []byte) error {
 	if err != nil {
 		log.Printf("warning: failed to save processed result, claim with ID: %s, error: %v", jr.ID, err)
 	}
-	srv.notificationService.SendNotificationViaKafka(payloadResult.TableName, "success", payloadResult.Operation, payloadResult.InputHash, srv.notificationService.ConstructMessage(payloadResult))
+	srv.notificationService.SendNotificationViaKafka(jr.ID, payloadResult.TableName, "success", payloadResult.Operation, payloadResult.InputHash, srv.notificationService.ConstructMessage(payloadResult))
 
 	return nil
 }
@@ -1685,7 +1685,7 @@ func (srv *Server) processHeavyOpForQueue(key string, payload []byte) error {
 	srv.executeJobOp(jr, payload)
 
 	if jr.Error != nil {
-		srv.recordNotification(tableName.TableName, jobPayload.Operation, "error", jr.Error.Error())
+		srv.recordJobNotification(jr.ID, tableName.TableName, jobPayload.Operation, "error", jr.Error.Error())
 		srv.store.deleteClaimedOp(jr.ID)
 		return jr.Error
 	}
@@ -1693,7 +1693,7 @@ func (srv *Server) processHeavyOpForQueue(key string, payload []byte) error {
 	if err != nil {
 		log.Printf("warning: failed to save processed result, claim with ID: %s, error: %v", jr.ID, err)
 	}
-	srv.recordNotification(tableName.TableName, jobPayload.Operation, "success", "completed")
+	srv.recordJobNotification(jr.ID, tableName.TableName, jobPayload.Operation, "success", "completed")
 	return nil
 }
 

@@ -12,6 +12,12 @@ const suggestedPrompts = [
   "Show me the schema of the users table",
   "Query orders where userId = 123",
   "How many items are in each table?",
+  "Which products have low stock across all regions?",
+  "Find customers who haven't ordered in 90 days",
+  "Show me tables with the highest write costs",
+  "What's the data model for the orders table?",
+  "Which tables use composite sort keys?",
+  "Find items expiring in the next 30 days",
 ];
 
 function extractPipeCells(line: string): string[] {

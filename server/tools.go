@@ -55,90 +55,90 @@ func (srv *Server) addTools() {
 		}
 		switch h := handler.(type) {
 		case func(context.Context, *mcp.CallToolRequest, *ListTablesArgs) (*mcp.CallToolResult, any, error):
-			mcp.AddTool(srv.s, tool, instrumentMCP(srv, name, mcp.ToolHandlerFor[ListTablesArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input ListTablesArgs) (*mcp.CallToolResult, any, error) {
+			mcp.AddTool(srv.mcpServer, tool, instrumentMCP(srv, name, mcp.ToolHandlerFor[ListTablesArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input ListTablesArgs) (*mcp.CallToolResult, any, error) {
 				return h(ctx, req, &input)
 			})))
 		case func(context.Context, *mcp.CallToolRequest, *DescribeTableArgs) (*mcp.CallToolResult, any, error):
-			mcp.AddTool(srv.s, tool, instrumentMCP(srv, name, mcp.ToolHandlerFor[DescribeTableArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input DescribeTableArgs) (*mcp.CallToolResult, any, error) {
+			mcp.AddTool(srv.mcpServer, tool, instrumentMCP(srv, name, mcp.ToolHandlerFor[DescribeTableArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input DescribeTableArgs) (*mcp.CallToolResult, any, error) {
 				return h(ctx, req, &input)
 			})))
 		case func(context.Context, *mcp.CallToolRequest, *ScanTableArgs) (*mcp.CallToolResult, any, error):
 			wrapped := mcp.ToolHandlerFor[ScanTableArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input ScanTableArgs) (*mcp.CallToolResult, any, error) {
 				return h(ctx, req, &input)
 			})
-			mcp.AddTool(srv.s, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
+			mcp.AddTool(srv.mcpServer, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
 		case func(context.Context, *mcp.CallToolRequest, *PutItemArgs) (*mcp.CallToolResult, any, error):
 			wrapped := mcp.ToolHandlerFor[PutItemArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input PutItemArgs) (*mcp.CallToolResult, any, error) {
 				return h(ctx, req, &input)
 			})
-			mcp.AddTool(srv.s, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
+			mcp.AddTool(srv.mcpServer, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
 		case func(context.Context, *mcp.CallToolRequest, *QueryTableArgs) (*mcp.CallToolResult, any, error):
-			mcp.AddTool(srv.s, tool, instrumentMCP(srv, name, mcp.ToolHandlerFor[QueryTableArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input QueryTableArgs) (*mcp.CallToolResult, any, error) {
+			mcp.AddTool(srv.mcpServer, tool, instrumentMCP(srv, name, mcp.ToolHandlerFor[QueryTableArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input QueryTableArgs) (*mcp.CallToolResult, any, error) {
 				return h(ctx, req, &input)
 			})))
 		case func(context.Context, *mcp.CallToolRequest, *GetItemArgs) (*mcp.CallToolResult, any, error):
-			mcp.AddTool(srv.s, tool, instrumentMCP(srv, name, mcp.ToolHandlerFor[GetItemArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input GetItemArgs) (*mcp.CallToolResult, any, error) {
+			mcp.AddTool(srv.mcpServer, tool, instrumentMCP(srv, name, mcp.ToolHandlerFor[GetItemArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input GetItemArgs) (*mcp.CallToolResult, any, error) {
 				return h(ctx, req, &input)
 			})))
 		case func(context.Context, *mcp.CallToolRequest, *UpdateItemArgs) (*mcp.CallToolResult, any, error):
 			wrapped := mcp.ToolHandlerFor[UpdateItemArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input UpdateItemArgs) (*mcp.CallToolResult, any, error) {
 				return h(ctx, req, &input)
 			})
-			mcp.AddTool(srv.s, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
+			mcp.AddTool(srv.mcpServer, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
 		case func(context.Context, *mcp.CallToolRequest, *DeleteItemArgs) (*mcp.CallToolResult, any, error):
 			wrapped := mcp.ToolHandlerFor[DeleteItemArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input DeleteItemArgs) (*mcp.CallToolResult, any, error) {
 				return h(ctx, req, &input)
 			})
-			mcp.AddTool(srv.s, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
+			mcp.AddTool(srv.mcpServer, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
 		case func(context.Context, *mcp.CallToolRequest, *BatchGetItemArgs) (*mcp.CallToolResult, any, error):
 			wrapped := mcp.ToolHandlerFor[BatchGetItemArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input BatchGetItemArgs) (*mcp.CallToolResult, any, error) {
 				return h(ctx, req, &input)
 			})
-			mcp.AddTool(srv.s, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
+			mcp.AddTool(srv.mcpServer, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
 		case func(context.Context, *mcp.CallToolRequest, *BatchPutItemsArgs) (*mcp.CallToolResult, any, error):
 			wrapped := mcp.ToolHandlerFor[BatchPutItemsArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input BatchPutItemsArgs) (*mcp.CallToolResult, any, error) {
 				return h(ctx, req, &input)
 			})
-			mcp.AddTool(srv.s, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
+			mcp.AddTool(srv.mcpServer, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
 		case func(context.Context, *mcp.CallToolRequest, *BatchDeleteItemsArgs) (*mcp.CallToolResult, any, error):
 			wrapped := mcp.ToolHandlerFor[BatchDeleteItemsArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input BatchDeleteItemsArgs) (*mcp.CallToolResult, any, error) {
 				return h(ctx, req, &input)
 			})
-			mcp.AddTool(srv.s, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
+			mcp.AddTool(srv.mcpServer, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
 		case func(context.Context, *mcp.CallToolRequest, *CreateOptimizedTableArgs) (*mcp.CallToolResult, any, error):
 			wrapped := mcp.ToolHandlerFor[CreateOptimizedTableArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input CreateOptimizedTableArgs) (*mcp.CallToolResult, any, error) {
 				return h(ctx, req, &input)
 			})
-			mcp.AddTool(srv.s, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
+			mcp.AddTool(srv.mcpServer, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
 		case func(context.Context, *mcp.CallToolRequest, *DeleteTableArgs) (*mcp.CallToolResult, any, error):
 			wrapped := mcp.ToolHandlerFor[DeleteTableArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input DeleteTableArgs) (*mcp.CallToolResult, any, error) {
 				return h(ctx, req, &input)
 			})
-			mcp.AddTool(srv.s, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
+			mcp.AddTool(srv.mcpServer, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
 		case func(context.Context, *mcp.CallToolRequest, *UpdateTableArgs) (*mcp.CallToolResult, any, error):
 			wrapped := mcp.ToolHandlerFor[UpdateTableArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input UpdateTableArgs) (*mcp.CallToolResult, any, error) {
 				return h(ctx, req, &input)
 			})
-			mcp.AddTool(srv.s, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
+			mcp.AddTool(srv.mcpServer, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
 		case func(context.Context, *mcp.CallToolRequest, *UpdateTableTTLArgs) (*mcp.CallToolResult, any, error):
-			mcp.AddTool(srv.s, tool, instrumentMCP(srv, name, mcp.ToolHandlerFor[UpdateTableTTLArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input UpdateTableTTLArgs) (*mcp.CallToolResult, any, error) {
+			mcp.AddTool(srv.mcpServer, tool, instrumentMCP(srv, name, mcp.ToolHandlerFor[UpdateTableTTLArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input UpdateTableTTLArgs) (*mcp.CallToolResult, any, error) {
 				return h(ctx, req, &input)
 			})))
 		case func(context.Context, *mcp.CallToolRequest, *ReadAuditLogsArgs) (*mcp.CallToolResult, any, error):
-			mcp.AddTool(srv.s, tool, instrumentMCP(srv, name, mcp.ToolHandlerFor[ReadAuditLogsArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input ReadAuditLogsArgs) (*mcp.CallToolResult, any, error) {
+			mcp.AddTool(srv.mcpServer, tool, instrumentMCP(srv, name, mcp.ToolHandlerFor[ReadAuditLogsArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input ReadAuditLogsArgs) (*mcp.CallToolResult, any, error) {
 				return h(ctx, req, &input)
 			})))
 		case func(context.Context, *mcp.CallToolRequest, *GetJobResultArgs) (*mcp.CallToolResult, any, error):
-			mcp.AddTool(srv.s, tool, instrumentMCP(srv, name, mcp.ToolHandlerFor[GetJobResultArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input GetJobResultArgs) (*mcp.CallToolResult, any, error) {
+			mcp.AddTool(srv.mcpServer, tool, instrumentMCP(srv, name, mcp.ToolHandlerFor[GetJobResultArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input GetJobResultArgs) (*mcp.CallToolResult, any, error) {
 				return h(ctx, req, &input)
 			})))
 		case func(context.Context, *mcp.CallToolRequest, *IngestDocumentArgs) (*mcp.CallToolResult, any, error):
 			wrapped := mcp.ToolHandlerFor[IngestDocumentArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input IngestDocumentArgs) (*mcp.CallToolResult, any, error) {
 				return h(ctx, req, &input)
 			})
-			mcp.AddTool(srv.s, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
+			mcp.AddTool(srv.mcpServer, tool, instrumentMCP(srv, name, withRiskAnalysis(srv, wrapped)))
 		case func(context.Context, *mcp.CallToolRequest, *SearchCollectionArgs) (*mcp.CallToolResult, any, error):
-			mcp.AddTool(srv.s, tool, instrumentMCP(srv, name, mcp.ToolHandlerFor[SearchCollectionArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input SearchCollectionArgs) (*mcp.CallToolResult, any, error) {
+			mcp.AddTool(srv.mcpServer, tool, instrumentMCP(srv, name, mcp.ToolHandlerFor[SearchCollectionArgs, any](func(ctx context.Context, req *mcp.CallToolRequest, input SearchCollectionArgs) (*mcp.CallToolResult, any, error) {
 				return h(ctx, req, &input)
 			})))
 		default:
