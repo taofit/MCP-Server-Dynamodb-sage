@@ -13,7 +13,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -60,17 +59,16 @@ func NewNotificationService(kafkaClient KafkaClient, notificationsTopic string, 
 	}
 }
 
-func (ntf *NotificationService) SendNotificationViaKafka(tableName, status, operation, inputHash, message string) {
+func (ntf *NotificationService) SendNotificationViaKafka(jobID, tableName, status, operation, inputHash, message string) {
 	if ntf.kafkaClient == nil {
 		log.Printf("SendNotification: kafkaClient is nil, dropping: table=%s status=%s msg=%q", tableName, status, message)
 		return
 	}
 
-	id := uuid.New().String()
 	title := fmt.Sprintf("%s on %s", operation, tableName)
 	notification := NotificationPayload{
 		Title:     title,
-		JobID:     id,
+		JobID:     jobID,
 		Table:     tableName,
 		Severity:  status,
 		Operation: operation,
@@ -79,7 +77,7 @@ func (ntf *NotificationService) SendNotificationViaKafka(tableName, status, oper
 		Timestamp: time.Now().Unix(),
 	}
 	data, _ := json.Marshal(notification)
-	if err := ntf.kafkaClient.Send(ntf.notificationsTopic, id, data); err != nil {
+	if err := ntf.kafkaClient.Send(ntf.notificationsTopic, jobID, data); err != nil {
 		log.Printf("Failed to send notification: %v", err)
 	}
 }

@@ -14,7 +14,10 @@ import (
 
 type writeOp struct {
 	execute func(db *sql.DB) (sql.Result, error)
-	done    chan struct{sql.Result; error}
+	done    chan struct {
+		sql.Result
+		error
+	}
 }
 
 type Store struct {
@@ -87,6 +90,21 @@ func NewStore(dbPath string) (*Store, error) {
 			job_id TEXT
 		)
 	`
+	querySchemaMigration := `
+		CREATE TABLE IF NOT EXISTS schema_migrations (
+			version INTEGER PRIMARY KEY,
+			applied_at INTEGER NOT NULL
+		)
+	`
+	var migrations = []struct {
+		version int
+		sql     string
+	}{
+		{1, `ALTER TABLE audit_logs ADD COLUMN job_id TEXT;`},
+		{2, `DROP INDEX IF EXISTS idx_audit_logs_dedup`},
+		{3, `CREATE UNIQUE INDEX IF NOT EXISTS idx_audit_logs_dedup ON audit_logs(job_id, operation, table_name, status, capacity_type) WHERE job_id IS NOT NULL AND job_id != '';`},
+	}
+
 	if _, err := db.Exec(`PRAGMA foreign_keys=ON;`); err != nil {
 		return nil, err
 	}
@@ -108,11 +126,40 @@ func NewStore(dbPath string) (*Store, error) {
 	if _, err := db.Exec(queryAuditLog); err != nil {
 		return nil, err
 	}
-	// ALTER TABLE is a no-op on fresh DBs (column already exists in CREATE TABLE), safe to ignore error
-	_, _ = db.Exec(`ALTER TABLE audit_logs ADD COLUMN job_id TEXT;`)
-	// DROP is required: CREATE INDEX IF NOT EXISTS will not update an existing index definition
-	_, _ = db.Exec(`DROP INDEX IF EXISTS idx_audit_logs_dedup`)
-	_, _ = db.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_audit_logs_dedup ON audit_logs(job_id, operation, table_name, status, capacity_type) WHERE job_id IS NOT NULL AND job_id != ''`)
+	if _, err := db.Exec(querySchemaMigration); err != nil {
+		return nil, err
+	}
+
+	for _, m := range migrations {
+		var count int
+		err := db.QueryRow(`SELECT COUNT(*) FROM schema_migrations WHERE version = ?`, m.version).Scan(&count)
+		if err != nil {
+			return nil, err
+		}
+		exists := count > 0
+		if exists {
+			continue
+		}
+		tx, err := db.Begin()
+		if err != nil {
+			return nil, err
+		}
+		_, err = tx.Exec(m.sql)
+		if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
+			tx.Rollback()
+			return nil, err
+		}
+		_, err = tx.Exec(`INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)`, m.version, time.Now().Unix())
+		if err != nil {
+			tx.Rollback()
+			return nil, err
+		}
+		if err := tx.Commit(); err != nil {
+			return nil, err
+		}
+		log.Printf("store: applied migration %d", m.version)
+	}
+
 	s := &Store{db: db, writeCh: make(chan writeOp, 100)}
 	go s.writerLoop()
 	return s, nil
@@ -131,7 +178,10 @@ func (s *Store) writerLoop() {
 			}
 			break
 		}
-		op.done <- struct{sql.Result; error}{result, err}
+		op.done <- struct {
+			sql.Result
+			error
+		}{result, err}
 		if err != nil {
 			log.Printf("Write to DB failed: %v", err)
 		}
@@ -149,14 +199,20 @@ func isSQLiteBusy(err error) bool {
 
 func (s *Store) asyncWrite(executor func(db *sql.DB) (sql.Result, error)) {
 	select {
-	case s.writeCh <- writeOp{execute: executor, done: make(chan struct{sql.Result; error}, 1)}:
+	case s.writeCh <- writeOp{execute: executor, done: make(chan struct {
+		sql.Result
+		error
+	}, 1)}:
 	case <-time.After(2 * time.Second):
 		log.Printf("Write channel full after 2s timeout, dropping write")
 	}
 }
 
 func (s *Store) syncWrite(executor func(db *sql.DB) (sql.Result, error)) (sql.Result, error) {
-	op := writeOp{execute: executor, done: make(chan struct{sql.Result; error})}
+	op := writeOp{execute: executor, done: make(chan struct {
+		sql.Result
+		error
+	})}
 	select {
 	case s.writeCh <- op:
 	case <-time.After(5 * time.Second):
@@ -362,6 +418,8 @@ func (s *Store) getProcessedOpResult(jobID string) (string, error) {
 		if err := rows.Scan(&resultJSON); err != nil {
 			return "", err
 		}
+	} else {
+		return "", sql.ErrNoRows
 	}
 	if err := rows.Err(); err != nil {
 		return "", err

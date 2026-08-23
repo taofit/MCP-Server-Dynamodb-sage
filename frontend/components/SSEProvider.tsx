@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useNotificationsStore, Notification } from "@/store/notifications";
 import { sseUrl } from "@/lib/api";
+import { JobResultPortal } from "@/components/JobResultPortal";
 
 export function SSEProvider({ children }: { children: React.ReactNode }) {
   const fetchNotifications = useNotificationsStore((s) => s.fetchNotifications);
+  const [toastJobId, setToastJobId] = useState<string | null>(null);
 
   useEffect(() => {
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -25,14 +27,24 @@ export function SSEProvider({ children }: { children: React.ReactNode }) {
         try {
           const data: Notification = JSON.parse(event.data);
           const desc = [data.table, data.message].filter(Boolean).join(" — ");
+          const jobId = data.jobId || undefined;
+          
+          const toastOptions: any = {
+            description: desc + (jobId ? ` \u2014 Job: ${jobId}` : ""),
+            action: jobId ? {
+              label: "View Result",
+              onClick: () => setToastJobId(jobId),
+            } : undefined,
+          };
+          
           if (data.severity === "error") {
-            toast.error(data.operation, { description: desc });
+            toast.error(data.operation, toastOptions);
           } else if (data.severity === "warning") {
-            toast.warning(data.operation, { description: desc });
+            toast.warning(data.operation, toastOptions);
           } else if (data.severity === "success") {
-            toast.success(data.operation, { description: desc });
+            toast.success(data.operation, toastOptions);
           } else {
-            toast.info(data.operation, { description: desc });
+            toast.info(data.operation, toastOptions);
           }
           fetchNotifications();
         } catch {
@@ -56,5 +68,10 @@ export function SSEProvider({ children }: { children: React.ReactNode }) {
     };
   }, [fetchNotifications]);
 
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      <JobResultPortal jobId={toastJobId} onClose={() => setToastJobId(null)} />
+    </>
+  );
 }
